@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Speech Recognition</title>
+</head>
+<body>
+    <p>Status: <span id="status">Idle</span></p>
+    <button id="start" onclick="startRecognition()">Start Listening</button>
+    <button id="end" onclick="stopRecognition()">Stop and Clear</button>
+    <h3>Output:</h3>
+    <p id="output" style="border: 1px solid #ccc; padding: 10px; min-height: 50px;"></p>
+    <script>
+        const output = document.getElementById('output');
+        const status = document.getElementById('status');
+        let recognition;
+
+        function startRecognition() {
+            if (recognition && recognition.running) {
+                console.log("Recognition is already running.");
+                return;
+            }
+            recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = 'en-US'; // This will be replaced by the Python script
+            recognition.continuous = true;
+            recognition.interimResults = true; // Show results as they come in
+
+            recognition.onstart = function() {
+                status.textContent = 'Listening...';
+                recognition.running = true;
+            };
+
+            recognition.onresult = function(event) {
+                let final_transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        final_transcript += event.results[i][0].transcript;
+                    }
+                }
+                if (final_transcript) {
+                    // Use a separator to distinguish between separate phrases
+                    output.textContent += final_transcript + ' | '; 
+                }
+            };
+            
+            recognition.onerror = function(event) {
+                status.textContent = 'Error: ' + event.error;
+                recognition.running = false;
+            };
+
+            recognition.onend = function() {
+                status.textContent = 'Stopped.';
+                recognition.running = false;
+            };
+
+            recognition.start();
+        }
+
+        function stopRecognition() {
+            if (recognition) {
+                recognition.stop();
+                output.innerHTML = "";
+            }
+        }
+    </script>
+</body>
+</html>
